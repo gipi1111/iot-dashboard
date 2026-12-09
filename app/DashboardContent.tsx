@@ -34,47 +34,7 @@ function toTimeString(ts: SensorData['timestamp']): string {
   return ''
 }
 
-function toDateString(ts: SensorData['timestamp']): string {
-  if (!ts) return ''
-  if (ts instanceof Timestamp) return ts.toDate().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
-  if (typeof ts === 'object' && 'seconds' in ts) return new Date(ts.seconds * 1000).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
-  if (typeof ts === 'string') return new Date(ts).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
-  return ''
-}
-
-// SVG Icons as components (cleaner than emojis)
 const Icons = {
-  Temp: () => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 9a4 4 0 0 0-2 7.5"/>
-      <path d="M2.5 21a10 10 0 1 1 19 0"/>
-    </svg>
-  ),
-  Humidity: () => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
-    </svg>
-  ),
-  Device: () => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="2" y="3" width="20" height="14" rx="2"/>
-      <path d="M8 21h8"/>
-      <path d="M12 17v4"/>
-    </svg>
-  ),
-  Database: () => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <ellipse cx="12" cy="5" rx="9" ry="3"/>
-      <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
-      <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
-    </svg>
-  ),
-  User: () => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-      <circle cx="12" cy="7" r="4"/>
-    </svg>
-  ),
   History: () => (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10"/>
@@ -89,11 +49,6 @@ const Icons = {
   Dot: () => (
     <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor">
       <circle cx="4" cy="4" r="4"/>
-    </svg>
-  ),
-  Check: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="20 6 9 17 4 12"/>
     </svg>
   ),
   External: () => (
@@ -129,7 +84,6 @@ const Icons = {
 }
 
 interface MetricCardProps {
-  Icon: () => React.ReactNode
   label: string
   value: number
   unit: string
@@ -139,17 +93,14 @@ interface MetricCardProps {
   statusColor?: string
 }
 
-function MetricCard({ Icon, label, value, unit, color, trend, status, statusColor }: MetricCardProps) {
+function MetricCard({ label, value, unit, color, trend, status, statusColor }: MetricCardProps) {
   return (
     <div className="bg-card rounded-2xl border border-card p-5 shadow-card relative overflow-hidden transition-all hover:shadow-lg animate-fade-in-up">
       <div className="absolute -top-3 -right-3 w-12 h-12 rounded-full blur-2xl opacity-10" style={{ backgroundColor: color }} />
       
       <div className="relative z-10 space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="text-base" style={{ color }}><Icon /></span>
-            <span className="text-sm font-medium text-base-content-muted uppercase tracking-wide">{label}</span>
-          </div>
+          <span className="text-sm font-medium text-base-content-muted uppercase tracking-wide">{label}</span>
           {status && (
             <span className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${statusColor} bg-base-200/50`}>
               {status}
@@ -174,8 +125,7 @@ function MetricCard({ Icon, label, value, unit, color, trend, status, statusColo
   )
 }
 
-function DeviceCard({ Icon, title, description, status, statusColor, badge }: {
-  Icon: () => React.ReactNode
+function DeviceCard({ title, description, status, statusColor, badge }: {
   title: string
   description: string
   status: string
@@ -183,15 +133,12 @@ function DeviceCard({ Icon, title, description, status, statusColor, badge }: {
   badge?: string
 }) {
   return (
-    <div className="bg-base-200/50 rounded-xl p-4 flex items-center gap-3 transition-all hover:bg-base-200 animate-fade-in-up">
-      <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${statusColor}20` }}>
-        <span style={{ color: statusColor }}><Icon /></span>
-      </div>
+    <div className="bg-base-200/50 rounded-xl p-4 flex items-center justify-between transition-all hover:bg-base-200 animate-fade-in-up">
       <div className="flex-1 min-w-0">
         <p className="font-medium text-sm text-base-content truncate">{title}</p>
         <p className="text-[11px] text-base-content-muted truncate">{description}</p>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
         {badge && <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${statusColor} bg-base-200/50`}>{badge}</span>}
         <span className={`flex items-center gap-1 text-[11px] font-medium ${statusColor}`}>
           <Icons.Dot />
@@ -340,7 +287,6 @@ export function DashboardContent() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Suhu LM35 */}
           <MetricCard
-            Icon={Icons.Temp}
             label="Suhu LM35"
             value={latest?.t_lm ?? 0}
             unit="°C"
@@ -352,7 +298,6 @@ export function DashboardContent() {
 
           {/* Suhu DHT22 */}
           <MetricCard
-            Icon={Icons.Temp}
             label="Suhu DHT22"
             value={latest?.t_dht ?? 0}
             unit="°C"
@@ -364,7 +309,6 @@ export function DashboardContent() {
 
           {/* Kelembaban DHT22 */}
           <MetricCard
-            Icon={Icons.Humidity}
             label="Kelembaban DHT22"
             value={latest?.hum ?? 0}
             unit="%"
@@ -378,10 +322,7 @@ export function DashboardContent() {
         {/* Devices Section */}
         <section className="bg-card rounded-2xl border border-card p-5 shadow-card animate-fade-in-up">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-base-content-muted uppercase tracking-wider flex items-center gap-2">
-              <span className="w-5 h-5 rounded-lg bg-primary/15 flex items-center justify-center text-primary"><Icons.Device /></span>
-              Perangkat & Koneksi
-            </h2>
+            <h2 className="text-sm font-semibold text-base-content-muted uppercase tracking-wider">Perangkat & Koneksi</h2>
             <Link 
               href="/history"
               className="text-sm font-medium text-primary hover:underline flex items-center gap-1"
@@ -392,7 +333,6 @@ export function DashboardContent() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <DeviceCard
-              Icon={Icons.Device}
               title="ATmega328P + ESP32"
               description="Mikrokontroler utama & modul WiFi"
               status="Aktif"
@@ -400,7 +340,6 @@ export function DashboardContent() {
               badge="MCU"
             />
             <DeviceCard
-              Icon={Icons.Database}
               title="Firebase Realtime Database"
               description="Penyimpanan & sinkronisasi data realtime"
               status={connected ? 'Tersambung' : 'Terputus'}
@@ -412,10 +351,7 @@ export function DashboardContent() {
 
         {/* Members Section */}
         <section className="bg-card rounded-2xl border border-card p-5 shadow-card animate-fade-in-up">
-          <h2 className="text-sm font-semibold text-base-content-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-            <span className="w-5 h-5 rounded-lg bg-secondary/15 flex items-center justify-center text-secondary"><Icons.User /></span>
-            Anggota Tim
-          </h2>
+          <h2 className="text-sm font-semibold text-base-content-muted uppercase tracking-wider mb-4">Anggota Tim</h2>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center text-primary font-semibold text-sm">M</div>
             <div className="flex-1 min-w-0">
