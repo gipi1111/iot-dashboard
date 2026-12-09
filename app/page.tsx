@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { initializeApp, getApps } from 'firebase/app'
+import { initializeApp, getApps, getApp } from 'firebase/app'
 import { getFirestore, collection, onSnapshot, query, orderBy, limit, Timestamp } from 'firebase/firestore'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
@@ -18,39 +18,96 @@ interface SensorData {
   t_lm: number
   t_dht: number
   hum: number
-  timestamp: Timestamp
+  timestamp: Timestamp | string | { seconds: number; nanoseconds: number }
 }
 
 export default function Dashboard() {
   const [data, setData] = useState<SensorData[]>([])
   const [latest, setLatest] = useState<SensorData | null>(null)
   const [connected, setConnected] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!getApps().length) {
-      initializeApp(firebaseConfig)
+    let app
+    try {
+      if (!getApps().length) {
+        app = initializeApp(firebaseConfig)
+      } else {
+        app = getApp()
+      }
+    } catch (e) {
+      setError('Firebase init failed: ' + (e as Error).message)
+      return
     }
-    const db = getFirestore()
+
+    const db = getFirestore(app)
     const q = query(collection(db, 'sensor_log'), orderBy('timestamp', 'desc'), limit(60))
 
-    const unsub = onSnapshot(q, (snapshot) => {
-      const docs = snapshot.docs.map(doc => ({ ...doc.data(), timestamp: doc.data().timestamp } as SensorData))
-      setData(docs.reverse())
-      if (docs.length > 0) {
-        setLatest(docs[0])
-        setConnected(true)
+    const unsub = onSnapshot(q,
+      (snapshot) => {
+        try {
+          const docs = snapshot.docs.map(doc => {
+            const d = doc.data()
+            return {
+              t_lm: Number(d.t_lm) || 0,
+              t_dht: Number(d.t_dht) || 0,
+              hum: Number(d.hum) || 0,
+              timestamp: d.timestamp,
+            } as SensorData
+          })
+          setData(docs.reverse())
+          if (docs.length > 0) {
+            setLatest(docs[0])
+            setConnected(true)
+          }
+          setError(null)
+        } catch (e) {
+          setError('Data parse error: ' + (e as Error).message)
+        }
+      },
+      (err) => {
+        setError('Firestore error: ' + err.message)
+        setConnected(false)
       }
-    })
+    )
 
     return () => unsub()
   }, [])
 
+  const toTimeString = (ts: SensorData['timestamp']): string => {
+    if (!ts) return ''
+    if (ts instanceof Timestamp) return ts.toDate().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    if (typeof ts === 'object' && 'seconds' in ts) return new Date(ts.seconds * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    if (typeof ts === 'string') return new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    return ''
+  }
+
+  const toDateString = (ts: SensorData['timestamp']): string => {
+    if (!ts) return ''
+    if (ts instanceof Timestamp) return ts.toDate().toLocaleString('id-ID')
+    if (typeof ts === 'object' && 'seconds' in ts) return new Date(ts.seconds * 1000).toLocaleString('id-ID')
+    if (typeof ts === 'string') return new Date(ts).toLocaleString('id-ID')
+    return ''
+  }
+
   const chartData = data.map(d => ({
-    time: d.timestamp?.toDate().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) || '',
+    time: toTimeString(d.timestamp),
     'LM35': d.t_lm,
     'DHT22': d.t_dht,
     'Kelembapan': d.hum,
   }))
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-dark-900 p-4 md:p-6 flex items-center justify-center">
+        <div className="bg-dark-800 rounded-xl p-6 border border-red-500/30 max-w-md text-center">
+          <h2 className="text-xl font-bold text-red-400 mb-2">Error Dashboard</h2>
+          <p className="text-slate-300 mb-4">{error}</p>
+          <p className="text-sm text-slate-500">Pastikan Firebase config benar & Firestore rules allow read</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-dark-900 p-4 md:p-6">
@@ -92,7 +149,7 @@ export default function Dashboard() {
         <h2 className="text-lg font-semibold mb-4">Grafik Real-time (60 data terakhir)</h2>
         <div className="h-80">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+            <LineChart data={chartData.length ? chartData : [{ time: '', LM35: 0, DHT22: 0, Kelembapan: 0 }]} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
               <XAxis dataKey="time" stroke="#64748b" fontSize={11} tick={{ fill: '#94a3b8' }} />
               <YAxis stroke="#64748b" fontSize={11} tick={{ fill: '#94a3b8' }} />
@@ -106,31 +163,9 @@ export default function Dashboard() {
                 labelStyle={{ color: '#94a3b8' }}
               />
               <Legend />
-              <Line
-                type="monotone"
-                dataKey="LM35"
-                stroke="#ff8c42"
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ r: 6 }}
-              />
-              <Line
-                type="monotone"
-                dataKey="DHT22"
-                stroke="#00d4ff"
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ r: 6 }}
-              />
-              <Line
-                type="monotone"
-                dataKey="Kelembapan"
-                stroke="#3b82f6"
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ r: 6 }}
-                yAxisId="right"
-              />
+              <Line type="monotone" dataKey="LM35" stroke="#ff8c42" strokeWidth={2} dot={false} activeDot={{ r: 6 }} />
+              <Line type="monotone" dataKey="DHT22" stroke="#00d4ff" strokeWidth={2} dot={false} activeDot={{ r: 6 }} />
+              <Line type="monotone" dataKey="Kelembapan" stroke="#3b82f6" strokeWidth={2} dot={false} activeDot={{ r: 6 }} yAxisId="right" />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -151,7 +186,7 @@ export default function Dashboard() {
             <tbody>
               {data.slice(-10).reverse().map((d, i) => (
                 <tr key={i} className="border-b border-dark-700/50 last:border-0">
-                  <td className="py-2 pr-4 text-slate-400">{d.timestamp?.toDate().toLocaleString('id-ID')}</td>
+                  <td className="py-2 pr-4 text-slate-400">{toDateString(d.timestamp)}</td>
                   <td className="py-2 pr-4 text-accent-orange font-mono">{d.t_lm.toFixed(1)}</td>
                   <td className="py-2 pr-4 text-accent-cyan font-mono">{d.t_dht.toFixed(1)}</td>
                   <td className="py-2 pr-4 text-blue-400 font-mono">{d.hum.toFixed(1)}</td>
