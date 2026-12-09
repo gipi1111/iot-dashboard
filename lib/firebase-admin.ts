@@ -1,16 +1,25 @@
-import { initializeApp, getApps, cert } from 'firebase-admin/app'
-import { getFirestore } from 'firebase-admin/firestore'
+import { initializeApp, getApps, cert, type App } from 'firebase-admin/app'
+import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 
-function getAdminApp() {
+let adminDb: Firestore | null = null
+
+function getAdminDb(): Firestore {
+  if (adminDb) return adminDb
+
   if (getApps().length > 0) {
-    return getApps()[0]
+    adminDb = getFirestore(getApps()[0])
+    return adminDb
   }
-  
-  const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT!)
-  
-  return initializeApp({
-    credential: cert(serviceAccount),
-  })
+
+  const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT
+  if (!serviceAccountJson) {
+    throw new Error('FIREBASE_SERVICE_ACCOUNT not configured')
+  }
+
+  const serviceAccount = JSON.parse(serviceAccountJson)
+  const app = initializeApp({ credential: cert(serviceAccount) })
+  adminDb = getFirestore(app)
+  return adminDb
 }
 
-export const adminDb = getFirestore(getAdminApp())
+export { getAdminDb }

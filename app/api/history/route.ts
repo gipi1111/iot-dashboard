@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminDb } from '@/lib/firebase-admin'
+import { getAdminDb } from '@/lib/firebase-admin'
 import { Timestamp } from 'firebase-admin/firestore'
 
 export async function GET(request: NextRequest) {
   try {
+    const adminDb = getAdminDb()
     const { searchParams } = new URL(request.url)
     const limitParam = searchParams.get('limit')
     const limitCount = limitParam ? parseInt(limitParam, 10) : 100
