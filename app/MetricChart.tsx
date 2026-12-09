@@ -11,8 +11,8 @@ interface MetricChartProps {
 export default function MetricChart({ data, color, unit }: MetricChartProps) {
   if (data.length === 0) {
     return (
-      <div className="h-64 flex items-center justify-center text-slate-500">
-        <p>Belum ada data</p>
+      <div className="h-64 flex items-center justify-center text-base-content-muted">
+        <p className="text-sm">Belum ada data</p>
       </div>
     )
   }
@@ -20,38 +20,44 @@ export default function MetricChart({ data, color, unit }: MetricChartProps) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       <LineChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+        <CartesianGrid 
+          strokeDasharray="3 3" 
+          stroke="var(--chart-grid)" 
+          vertical={false}
+          horizontal={true}
+        />
         <XAxis
           dataKey="time"
           stroke="transparent"
-          tick={{ fill: '#64748b', fontSize: 10 }}
+          tick={{ fill: 'var(--chart-axis)', fontSize: 10 }}
           tickLine={false}
           axisLine={false}
         />
         <YAxis
           stroke="transparent"
-          tick={{ fill: '#64748b', fontSize: 10 }}
+          tick={{ fill: 'var(--chart-axis)', fontSize: 10 }}
           tickLine={false}
           axisLine={false}
           tickFormatter={(v) => `${v}${unit}`}
         />
         <Tooltip
           contentStyle={{
-            backgroundColor: '#1e293b',
-            border: '1px solid #334155',
+            backgroundColor: 'var(--chart-tooltip-bg)',
+            border: '1px solid var(--chart-tooltip-border)',
             borderRadius: '8px',
-            color: '#e2e8f0',
+            color: 'var(--chart-tooltip-text)',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.15)',
           }}
-          labelStyle={{ color: '#94a3b8' }}
+          labelStyle={{ color: 'var(--chart-axis)' }}
           formatter={(v: number) => [`${v.toFixed(1)}${unit}`, '']}
         />
         <Line
           type="monotone"
           dataKey="value"
           stroke={color}
-          strokeWidth={2.5}
+          strokeWidth={3}
           dot={false}
-          activeDot={{ r: 5, strokeWidth: 2 }}
+          activeDot={{ r: 6, strokeWidth: 2, stroke: color, fill: 'var(--base-100)' }}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
