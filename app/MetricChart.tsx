@@ -15,7 +15,7 @@ export default function MetricChart({ data, color, unit }: MetricChartProps) {
 
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={data} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
+      <LineChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
         <CartesianGrid strokeDasharray="2 2" stroke="var(--chart-grid)" vertical={false} horizontal={true} />
         <XAxis
           dataKey="time"
@@ -34,21 +34,23 @@ export default function MetricChart({ data, color, unit }: MetricChartProps) {
           contentStyle={{
             backgroundColor: 'var(--chart-tooltip-bg)',
             border: '1px solid var(--chart-tooltip-border)',
-            borderRadius: '6px',
+            borderRadius: '8px',
             color: 'var(--chart-tooltip-text)',
-            boxShadow: '0 4px 16px rgba(0,0,0,0.1)',
-            padding: '4px 8px',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+            padding: '6px 10px',
+            fontSize: '12px',
+            fontFamily: 'inherit',
           }}
-          labelStyle={{ color: 'var(--chart-axis)', fontSize: 10 }}
+          labelStyle={{ color: 'var(--chart-axis)', fontSize: 11 }}
           formatter={(v: number) => [`${v.toFixed(1)}${unit}`, '']}
         />
         <Line
           type="monotone"
           dataKey="value"
           stroke={color}
-          strokeWidth={2}
+          strokeWidth={2.5}
           dot={false}
-          activeDot={{ r: 4, strokeWidth: 2, stroke: color, fill: 'var(--base-100)' }}
+          activeDot={{ r: 5, strokeWidth: 2, stroke: color, fill: 'var(--base-100)' }}
           strokeLinecap="round"
           strokeLinejoin="round"
         />

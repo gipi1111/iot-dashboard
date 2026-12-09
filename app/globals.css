@@ -2,43 +2,46 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Inter Variable Font - Better rendering, more human */
+@import url('https://rsms.me/inter/inter.css');
+
 :root {
-  /* Light mode (default) - Pastel palette */
-  --base-100: #f8fafc;
-  --base-200: #f1f5f9;
-  --base-300: #e2e8f0;
-  --base-content: #1e293b;
-  --base-content-muted: #64748b;
+  /* Light mode - Soft pastel palette */
+  --base-100: #fafafa;
+  --base-200: #f4f4f5;
+  --base-300: #e4e4e7;
+  --base-content: #18181b;
+  --base-content-muted: #71717a;
 
   --primary: #6366f1;
-  --primary-light: #e0e7ff;
+  --primary-light: #eef2ff;
   --primary-content: #ffffff;
 
   --secondary: #ec4899;
-  --secondary-light: #fce7f3;
+  --secondary-light: #fdf2f8;
   --secondary-content: #ffffff;
 
   --accent-warm: #f59e0b;
-  --accent-warm-light: #fef3c7;
+  --accent-warm-light: #fffbeb;
   --accent-cool: #06b6d4;
-  --accent-cool-light: #cffafe;
+  --accent-cool-light: #ecfeff;
   --accent-green: #10b981;
-  --accent-green-light: #d1fae5;
+  --accent-green-light: #ecfdf5;
 
   --card-bg: #ffffff;
-  --card-border: #e2e8f0;
-  --card-shadow: rgba(0, 0, 0, 0.06);
+  --card-border: #e4e4e7;
+  --card-shadow: rgba(24, 24, 27, 0.04);
 
-  --ring-bg: #e2e8f0;
+  --ring-bg: #e4e4e7;
   --ring-progress-warm: #f59e0b;
   --ring-progress-cool: #06b6d4;
   --ring-progress-green: #10b981;
 
-  --chart-grid: #e2e8f0;
-  --chart-axis: #94a3b8;
-  --chart-tooltip-bg: #1e293b;
-  --chart-tooltip-border: #334155;
-  --chart-tooltip-text: #f8fafc;
+  --chart-grid: #e4e4e7;
+  --chart-axis: #a1a1aa;
+  --chart-tooltip-bg: #18181b;
+  --chart-tooltip-border: #27272a;
+  --chart-tooltip-text: #fafafa;
 
   --status-normal: #10b981;
   --status-warning: #f59e0b;
@@ -50,11 +53,11 @@
   --base-100: #0f172a;
   --base-200: #1e293b;
   --base-300: #334155;
-  --base-content: #f1f5f9;
+  --base-content: #f8fafc;
   --base-content-muted: #94a3b8;
 
   --primary: #818cf8;
-  --primary-light: #312e81;
+  --primary-light: #1e1b4b;
   --primary-content: #0f172a;
 
   --secondary: #f472b6;
@@ -62,15 +65,15 @@
   --secondary-content: #0f172a;
 
   --accent-warm: #fbbf24;
-  --accent-warm-light: #78350f;
+  --accent-warm-light: #451a03;
   --accent-cool: #22d3ee;
-  --accent-cool-light: #164e63;
+  --accent-cool-light: #0c2d3e;
   --accent-green: #34d399;
-  --accent-green-light: #064e3b;
+  --accent-green-light: #022c22;
 
   --card-bg: #1e293b;
   --card-border: #334155;
-  --card-shadow: rgba(0, 0, 0, 0.3);
+  --card-shadow: rgba(0, 0, 0, 0.25);
 
   --ring-bg: #334155;
   --ring-progress-warm: #fbbf24;
@@ -91,7 +94,13 @@
 
 * {
   box-sizing: border-box;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+html {
+  font-family: 'Inter var', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 html, body {
@@ -99,7 +108,7 @@ html, body {
   padding: 0;
   background-color: var(--base-100);
   color: var(--base-content);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
 ::-webkit-scrollbar {
@@ -120,6 +129,19 @@ html, body {
   background: var(--primary);
 }
 
+/* Selection */
+::selection {
+  background-color: var(--primary-light);
+  color: var(--primary);
+}
+
+/* Focus visible */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Utility classes */
 @layer utilities {
   .bg-base-100 { background-color: var(--base-100); }
   .bg-base-200 { background-color: var(--base-200); }
@@ -128,5 +150,55 @@ html, body {
   .text-base-content-muted { color: var(--base-content-muted); }
   .bg-card { background-color: var(--card-bg); }
   .border-card { border-color: var(--card-border); }
-  .shadow-card { box-shadow: 0 4px 12px var(--card-shadow); }
+  .shadow-card { box-shadow: 0 2px 8px var(--card-shadow), 0 1px 3px var(--card-shadow); }
+  .font-sans { font-family: 'Inter var', 'Inter', system-ui, sans-serif; }
 }
+
+/* Table styles */
+table {
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 0.75rem 1rem;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Input styles */
+input[type="date"] {
+  font-family: inherit;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.5);
+  cursor: pointer;
+}
+
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.8);
+}
+
+/* Animation for cards */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.4s ease-out forwards;
+}
+
+/* Stagger animation for grid items */
+.grid > *:nth-child(1) { animation-delay: 0ms; }
+.grid > *:nth-child(2) { animation-delay: 60ms; }
+.grid > *:nth-child(3) { animation-delay: 120ms; }
+.grid > *:nth-child(4) { animation-delay: 180ms; }
