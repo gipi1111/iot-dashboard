@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react'
 import { initializeApp, getApps, getApp } from 'firebase/app'
 import { getFirestore, collection, onSnapshot, query, orderBy, limit, Timestamp } from 'firebase/firestore'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+import dynamic from 'next/dynamic'
+
+const Chart = dynamic(() => import('./Chart').then(mod => mod.default), { ssr: false })
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -148,26 +150,7 @@ export default function Dashboard() {
       <div className="bg-dark-800 rounded-xl p-4 md:p-6 border border-dark-700">
         <h2 className="text-lg font-semibold mb-4">Grafik Real-time (60 data terakhir)</h2>
         <div className="h-80">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData.length ? chartData : [{ time: '', LM35: 0, DHT22: 0, Kelembapan: 0 }]} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-              <XAxis dataKey="time" stroke="#64748b" fontSize={11} tick={{ fill: '#94a3b8' }} />
-              <YAxis stroke="#64748b" fontSize={11} tick={{ fill: '#94a3b8' }} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#1e293b',
-                  border: '1px solid #334155',
-                  borderRadius: '8px',
-                  color: '#e2e8f0',
-                }}
-                labelStyle={{ color: '#94a3b8' }}
-              />
-              <Legend />
-              <Line type="monotone" dataKey="LM35" stroke="#ff8c42" strokeWidth={2} dot={false} activeDot={{ r: 6 }} />
-              <Line type="monotone" dataKey="DHT22" stroke="#00d4ff" strokeWidth={2} dot={false} activeDot={{ r: 6 }} />
-              <Line type="monotone" dataKey="Kelembapan" stroke="#3b82f6" strokeWidth={2} dot={false} activeDot={{ r: 6 }} yAxisId="right" />
-            </LineChart>
-          </ResponsiveContainer>
+          <Chart data={chartData} />
         </div>
       </div>
 
