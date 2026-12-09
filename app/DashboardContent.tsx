@@ -34,6 +34,14 @@ function toTimeString(ts: SensorData['timestamp']): string {
   return ''
 }
 
+function getTimestampMs(ts: SensorData['timestamp']): number {
+  if (!ts) return 0
+  if (ts instanceof Timestamp) return ts.toMillis()
+  if (typeof ts === 'object' && 'seconds' in ts) return ts.seconds * 1000
+  if (typeof ts === 'string') return new Date(ts).getTime()
+  return 0
+}
+
 const Icons = {
   History: () => (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -56,29 +64,6 @@ const Icons = {
       <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
       <polyline points="15 3 21 3 21 9"/>
       <line x1="10" y1="14" x2="21" y2="3"/>
-    </svg>
-  ),
-  Back: () => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="15 18 9 12 15 6"/>
-    </svg>
-  ),
-  Download: () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-      <polyline points="7 10 12 15 17 10"/>
-      <line x1="12" y1="15" x2="12" y2="3"/>
-    </svg>
-  ),
-  Refresh: () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="23 4 23 10 17 10"/>
-      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
-    </svg>
-  ),
-  Filter: () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
     </svg>
   ),
 }
@@ -125,18 +110,20 @@ function MetricCard({ label, value, unit, color, trend, status, statusColor }: M
   )
 }
 
-function DeviceCard({ title, description, status, statusColor, badge }: {
+function DeviceCard({ title, description, status, statusColor, badge, lastSeen }: {
   title: string
   description: string
   status: string
   statusColor: string
   badge?: string
+  lastSeen?: string
 }) {
   return (
     <div className="bg-base-200/50 rounded-xl p-4 flex items-center justify-between transition-all hover:bg-base-200 animate-fade-in-up">
       <div className="flex-1 min-w-0">
         <p className="font-medium text-sm text-base-content truncate">{title}</p>
         <p className="text-[11px] text-base-content-muted truncate">{description}</p>
+        {lastSeen && <p className="text-[10px] text-base-content-muted mt-1">Terakhir: {lastSeen}</p>}
       </div>
       <div className="flex items-center gap-3">
         {badge && <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${statusColor} bg-base-200/50`}>{badge}</span>}
@@ -154,6 +141,7 @@ export function DashboardContent() {
   const [data, setData] = useState<SensorData[]>([])
   const [connected, setConnected] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [lastDataTime, setLastDataTime] = useState<number>(0)
 
   useEffect(() => {
     let app
@@ -183,8 +171,12 @@ export function DashboardContent() {
               timestamp: d.timestamp,
             } as SensorData
           })
-          setData(docs.reverse())
-          if (docs.length > 0) setConnected(true)
+          const reversed = docs.reverse()
+          setData(reversed)
+          if (reversed.length > 0) {
+            setConnected(true)
+            setLastDataTime(getTimestampMs(reversed[reversed.length - 1].timestamp))
+          }
           setError(null)
         } catch (e) {
           setError('Data parse error: ' + (e as Error).message)
@@ -196,8 +188,20 @@ export function DashboardContent() {
       }
     )
 
-    return () => unsub()
-  }, [])
+    // Check data freshness every 5 seconds
+    const freshnessInterval = setInterval(() => {
+      const now = Date.now()
+      const stale = now - lastDataTime > 15000 // 15 seconds no data = offline
+      if (stale && connected) {
+        setConnected(false)
+      }
+    }, 5000)
+
+    return () => {
+      unsub()
+      clearInterval(freshnessInterval)
+    }
+  }, [lastDataTime])
 
   const latest = data[data.length - 1]
   
@@ -219,6 +223,15 @@ export function DashboardContent() {
   const tempLmStatus = getTempStatus(latest?.t_lm ?? 0)
   const tempDhtStatus = getTempStatus(latest?.t_dht ?? 0)
   const humStatus = getHumStatus(latest?.hum ?? 0)
+
+  // Device status based on actual data freshness
+  const mcuOnline = connected && lastDataTime > 0
+  const mcuStatus = mcuOnline ? 'Online' : 'Offline'
+  const mcuStatusColor = mcuOnline ? 'text-green-500' : 'text-red-500'
+  const mcuLastSeen = lastDataTime > 0 ? new Date(lastDataTime).toLocaleTimeString('id-ID') : 'Belum pernah'
+
+  const firebaseStatus = connected ? 'Tersambung' : 'Terputus'
+  const firebaseStatusColor = connected ? 'text-green-500' : 'text-red-500'
 
   const hour = new Date().getHours()
   const greeting = hour < 10 ? 'Selamat Pagi' : hour < 15 ? 'Selamat Siang' : hour < 18 ? 'Selamat Sore' : 'Selamat Malam'
@@ -335,15 +348,16 @@ export function DashboardContent() {
             <DeviceCard
               title="ATmega328P + ESP32"
               description="Mikrokontroler utama & modul WiFi"
-              status="Aktif"
-              statusColor="var(--accent-warm)"
+              status={mcuStatus}
+              statusColor={mcuStatusColor}
               badge="MCU"
+              lastSeen={mcuLastSeen}
             />
             <DeviceCard
               title="Firebase Realtime Database"
               description="Penyimpanan & sinkronisasi data realtime"
-              status={connected ? 'Tersambung' : 'Terputus'}
-              statusColor={connected ? 'var(--accent-green)' : 'var(--accent-warm)'}
+              status={firebaseStatus}
+              statusColor={firebaseStatusColor}
               badge="DB"
             />
           </div>
