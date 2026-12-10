@@ -1,23 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { initializeApp, getApps, getApp } from 'firebase/app'
-import { getFirestore, collection, onSnapshot, query, orderBy, limit, Timestamp } from 'firebase/firestore'
+import { Timestamp } from 'firebase/firestore'
 import dynamic from 'next/dynamic'
 import { useTheme } from './ThemeProvider'
 import Link from 'next/link'
 
 const MetricChart = dynamic(() => import('./MetricChart').then(mod => mod.default), { ssr: false })
 const HistoryPage = dynamic(() => import('./HistoryPage').then(mod => mod.HistoryPage), { ssr: false })
-
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-}
 
 interface SensorData {
   t_lm: number
@@ -140,68 +130,55 @@ export function DashboardContent() {
   const { theme, toggleTheme } = useTheme()
   const [data, setData] = useState<SensorData[]>([])
   const [connected, setConnected] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error] = useState<string | null>(null)
   const [lastDataTime, setLastDataTime] = useState<number>(0)
 
+  const [now, setNow] = useState<number>(Date.now())
+
+  // Ambil data lewat server (/api/history). Pertama 60 data, lalu cuma 1 data
+  // terbaru tiap 5 detik supaya hemat kuota baca Firestore.
   useEffect(() => {
-    let app
-    try {
-      if (!getApps().length) {
-        app = initializeApp(firebaseConfig)
-      } else {
-        app = getApp()
+    let aktif = true
+    let timer: ReturnType<typeof setTimeout>
+    let pertama = true
+
+    const ambil = async () => {
+      try {
+        const res = await fetch('/api/history?limit=' + (pertama ? 60 : 1), { cache: 'no-store' })
+        if (!res.ok) throw new Error('HTTP ' + res.status)
+        const json = await res.json()
+        if (!aktif) return
+        const rows: SensorData[] = json.data.map((d: SensorData) => ({
+          t_lm: Number(d.t_lm) || 0,
+          t_dht: Number(d.t_dht) || 0,
+          hum: Number(d.hum) || 0,
+          timestamp: d.timestamp,
+        }))
+        const awal = pertama
+        pertama = false
+        setData(lama => {
+          if (awal) return rows
+          const akhir = lama.length ? getTimestampMs(lama[lama.length - 1].timestamp) : 0
+          const baru = rows.filter(r => getTimestampMs(r.timestamp) > akhir)
+          return baru.length ? [...lama, ...baru].slice(-60) : lama
+        })
+        setConnected(true)
+        if (rows.length > 0) setLastDataTime(getTimestampMs(rows[rows.length - 1].timestamp))
+      } catch {
+        if (aktif) setConnected(false)
       }
-    } catch (e) {
-      setError('Firebase init failed: ' + (e as Error).message)
-      return
+      if (aktif) {
+        setNow(Date.now())
+        timer = setTimeout(ambil, 5000)
+      }
     }
 
-    const db = getFirestore(app)
-    const q = query(collection(db, 'sensor_log'), orderBy('timestamp', 'desc'), limit(60))
-
-    const unsub = onSnapshot(q,
-      (snapshot) => {
-        try {
-          const docs = snapshot.docs.map(doc => {
-            const d = doc.data()
-            return {
-              t_lm: Number(d.t_lm) || 0,
-              t_dht: Number(d.t_dht) || 0,
-              hum: Number(d.hum) || 0,
-              timestamp: d.timestamp,
-            } as SensorData
-          })
-          const reversed = docs.reverse()
-          setData(reversed)
-          if (reversed.length > 0) {
-            setConnected(true)
-            setLastDataTime(getTimestampMs(reversed[reversed.length - 1].timestamp))
-          }
-          setError(null)
-        } catch (e) {
-          setError('Data parse error: ' + (e as Error).message)
-        }
-      },
-      (err) => {
-        setError('Firestore error: ' + err.message)
-        setConnected(false)
-      }
-    )
-
-    // Check data freshness every 5 seconds
-    const freshnessInterval = setInterval(() => {
-      const now = Date.now()
-      const stale = now - lastDataTime > 15000 // 15 seconds no data = offline
-      if (stale && connected) {
-        setConnected(false)
-      }
-    }, 5000)
-
+    ambil()
     return () => {
-      unsub()
-      clearInterval(freshnessInterval)
+      aktif = false
+      clearTimeout(timer)
     }
-  }, [lastDataTime])
+  }, [])
 
   const latest = data[data.length - 1]
   
@@ -225,7 +202,7 @@ export function DashboardContent() {
   const humStatus = getHumStatus(latest?.hum ?? 0)
 
   // Device status based on actual data freshness
-  const mcuOnline = connected && lastDataTime > 0
+  const mcuOnline = connected && lastDataTime > 0 && now - lastDataTime < 15000
   const mcuStatus = mcuOnline ? 'Online' : 'Offline'
   const mcuStatusColor = mcuOnline ? 'text-green-500' : 'text-red-500'
   const mcuLastSeen = lastDataTime > 0 ? new Date(lastDataTime).toLocaleTimeString('id-ID') : 'Belum pernah'
