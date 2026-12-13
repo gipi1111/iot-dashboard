@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic'
 import { useTheme } from './ThemeProvider'
 import Link from 'next/link'
 import { FanCard } from './FanCard'
+import { TeamCard } from './TeamCard'
 
 const MetricChart = dynamic(() => import('./MetricChart').then(mod => mod.default), { ssr: false })
 const HistoryPage = dynamic(() => import('./HistoryPage').then(mod => mod.HistoryPage), { ssr: false })
@@ -132,6 +133,7 @@ export function DashboardContent() {
   const { theme, toggleTheme } = useTheme()
   const [data, setData] = useState<SensorData[]>([])
   const [connected, setConnected] = useState(false)
+  const [namaSaya, setNamaSaya] = useState('')
   const [error] = useState<string | null>(null)
   const [lastDataTime, setLastDataTime] = useState<number>(0)
 
@@ -241,7 +243,7 @@ export function DashboardContent() {
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-base-content">IoT Smart Monitor</h1>
-            <p className="text-sm text-base-content-muted">{greeting}, Mogi</p>
+            <p className="text-sm text-base-content-muted">{greeting}{namaSaya && `, ${namaSaya}`}</p>
           </div>
           <div className="flex items-center gap-2">
             <Link 
@@ -347,20 +349,7 @@ export function DashboardContent() {
         </section>
 
         {/* Members Section */}
-        <section className="bg-card rounded-2xl border border-card p-5 shadow-card animate-fade-in-up">
-          <h2 className="text-sm font-semibold text-base-content-muted uppercase tracking-wider mb-4">Anggota Tim</h2>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center text-primary font-semibold text-sm">M</div>
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm text-base-content truncate">Mogi Al Hakim</p>
-              <p className="text-[11px] text-base-content-muted truncate">Owner • Akses Penuh</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full text-green-500 bg-green-500/10">Online</span>
-              <span className="w-2 h-2 rounded-full bg-green-500" />
-            </div>
-          </div>
-        </section>
+        <TeamCard onMasuk={setNamaSaya} />
       </main>
     </div>
   )
