@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAdminDb } from '@/lib/firebase-admin'
 import { Timestamp } from 'firebase-admin/firestore'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: NextRequest) {
   try {
     const adminDb = getAdminDb()
@@ -22,6 +24,7 @@ export async function GET(request: NextRequest) {
         t_lm: d.t_lm,
         t_dht: d.t_dht,
         hum: d.hum,
+        fan: d.fan,
         timestamp: d.timestamp instanceof Timestamp ? d.timestamp.toDate().toISOString() : d.timestamp,
       }
     }).reverse()

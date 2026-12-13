@@ -5,6 +5,7 @@ import { Timestamp } from 'firebase/firestore'
 import dynamic from 'next/dynamic'
 import { useTheme } from './ThemeProvider'
 import Link from 'next/link'
+import { FanCard } from './FanCard'
 
 const MetricChart = dynamic(() => import('./MetricChart').then(mod => mod.default), { ssr: false })
 const HistoryPage = dynamic(() => import('./HistoryPage').then(mod => mod.HistoryPage), { ssr: false })
@@ -13,6 +14,7 @@ interface SensorData {
   t_lm: number
   t_dht: number
   hum: number
+  fan?: boolean
   timestamp: Timestamp | string | { seconds: number; nanoseconds: number }
 }
 
@@ -152,6 +154,7 @@ export function DashboardContent() {
           t_lm: Number(d.t_lm) || 0,
           t_dht: Number(d.t_dht) || 0,
           hum: Number(d.hum) || 0,
+          fan: d.fan,
           timestamp: d.timestamp,
         }))
         const awal = pertama
@@ -309,6 +312,9 @@ export function DashboardContent() {
           />
         </div>
 
+        {/* Kipas */}
+        <FanCard fan={latest?.fan} online={mcuOnline} />
+
         {/* Devices Section */}
         <section className="bg-card rounded-2xl border border-card p-5 shadow-card animate-fade-in-up">
           <div className="flex items-center justify-between mb-4">
@@ -331,7 +337,7 @@ export function DashboardContent() {
               lastSeen={mcuLastSeen}
             />
             <DeviceCard
-              title="Firebase Realtime Database"
+              title="Cloud Firestore"
               description="Penyimpanan & sinkronisasi data realtime"
               status={firebaseStatus}
               statusColor={firebaseStatusColor}
