@@ -205,7 +205,7 @@ export function DashboardContent() {
   const humStatus = getHumStatus(latest?.hum ?? 0)
 
   // Device status based on actual data freshness
-  const mcuOnline = connected && lastDataTime > 0 && now - lastDataTime < 15000
+  const mcuOnline = connected && lastDataTime > 0 && now - lastDataTime < 30000
   const mcuStatus = mcuOnline ? 'Online' : 'Offline'
   const mcuStatusColor = mcuOnline ? 'text-green-500' : 'text-red-500'
   const mcuLastSeen = lastDataTime > 0 ? new Date(lastDataTime).toLocaleTimeString('id-ID') : 'Belum pernah'
