@@ -33,15 +33,13 @@ export function FanCard({ fan, online }: { fan?: boolean; online: boolean }) {
   }, [])
 
   const ubah = async (baru: Mode) => {
-    const pin = window.prompt('Masukkan PIN kipas')
-    if (!pin) return
     setSibuk(true)
     setPesan('')
     try {
       const res = await fetch('/api/kipas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: baru, pin }),
+        body: JSON.stringify({ mode: baru }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error)

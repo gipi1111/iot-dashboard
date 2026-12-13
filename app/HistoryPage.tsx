@@ -1,19 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { initializeApp, getApps, getApp } from 'firebase/app'
-import { getFirestore, collection, onSnapshot, query, orderBy, limit, Timestamp } from 'firebase/firestore'
+import { Timestamp } from 'firebase/firestore'
 import Link from 'next/link'
 import { useTheme } from './ThemeProvider'
-
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-}
 
 interface SensorData {
   t_lm: number
@@ -76,50 +66,25 @@ export function HistoryPage() {
   const [error, setError] = useState<string | null>(null)
   const [filterDate, setFilterDate] = useState<string>('')
 
+  // data diambil lewat server supaya hanya bisa dibaca setelah login
   useEffect(() => {
-    let app
-    try {
-      if (!getApps().length) {
-        app = initializeApp(firebaseConfig)
-      } else {
-        app = getApp()
+    const ambil = async () => {
+      try {
+        const res = await fetch('/api/history?limit=200', { cache: 'no-store' })
+        const json = await res.json()
+        if (!res.ok) throw new Error(json.error)
+        setData(json.data.map((d: SensorData) => ({
+          t_lm: Number(d.t_lm) || 0,
+          t_dht: Number(d.t_dht) || 0,
+          hum: Number(d.hum) || 0,
+          timestamp: d.timestamp,
+        })))
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Gagal mengambil data')
       }
-    } catch (e) {
-      setError('Firebase init failed: ' + (e as Error).message)
       setLoading(false)
-      return
     }
-
-    const db = getFirestore(app)
-    const q = query(collection(db, 'sensor_log'), orderBy('timestamp', 'desc'), limit(200))
-
-    const unsub = onSnapshot(q,
-      (snapshot) => {
-        try {
-          const docs = snapshot.docs.map(doc => {
-            const d = doc.data()
-            return {
-              t_lm: Number(d.t_lm) || 0,
-              t_dht: Number(d.t_dht) || 0,
-              hum: Number(d.hum) || 0,
-              timestamp: d.timestamp,
-            } as SensorData
-          })
-          setData(docs.reverse())
-          setError(null)
-          setLoading(false)
-        } catch (e) {
-          setError('Data parse error: ' + (e as Error).message)
-          setLoading(false)
-        }
-      },
-      (err) => {
-        setError('Firestore error: ' + err.message)
-        setLoading(false)
-      }
-    )
-
-    return () => unsub()
+    ambil()
   }, [])
 
   const filteredData = filterDate 

@@ -1,6 +1,7 @@
 import './globals.css'
 import type { Metadata, Viewport } from 'next'
 import { ThemeProvider } from './ThemeProvider'
+import { LoginGate } from './LoginGate'
 
 export const metadata: Metadata = {
   title: 'IoT Smart Monitor',
@@ -45,7 +46,9 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-base-100 text-base-content antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <LoginGate>{children}</LoginGate>
+        </ThemeProvider>
       </body>
     </html>
   )

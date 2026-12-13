@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminDb } from '@/lib/firebase-admin'
+import { cekSesi } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 
 const MODE = ['auto', 'on', 'off']
 
+// GET sengaja terbuka: ESP32 membaca mode kipas tanpa login
 export async function GET() {
   try {
     const doc = await getAdminDb().collection('control').doc('kipas').get()
@@ -16,14 +18,11 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  if (!cekSesi(request)) {
+    return NextResponse.json({ error: 'Silakan masuk dulu' }, { status: 401 })
+  }
   try {
-    const { mode, pin } = await request.json()
-    if (!process.env.KIPAS_PIN) {
-      return NextResponse.json({ error: 'KIPAS_PIN belum diatur di Vercel' }, { status: 503 })
-    }
-    if (pin !== process.env.KIPAS_PIN) {
-      return NextResponse.json({ error: 'PIN salah' }, { status: 401 })
-    }
+    const { mode } = await request.json()
     if (!MODE.includes(mode)) {
       return NextResponse.json({ error: 'Mode tidak dikenal' }, { status: 400 })
     }

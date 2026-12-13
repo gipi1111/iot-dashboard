@@ -7,6 +7,7 @@ import { useTheme } from './ThemeProvider'
 import Link from 'next/link'
 import { FanCard } from './FanCard'
 import { TeamCard } from './TeamCard'
+import { useSesi } from './LoginGate'
 
 const MetricChart = dynamic(() => import('./MetricChart').then(mod => mod.default), { ssr: false })
 const HistoryPage = dynamic(() => import('./HistoryPage').then(mod => mod.HistoryPage), { ssr: false })
@@ -133,7 +134,8 @@ export function DashboardContent() {
   const { theme, toggleTheme } = useTheme()
   const [data, setData] = useState<SensorData[]>([])
   const [connected, setConnected] = useState(false)
-  const [namaSaya, setNamaSaya] = useState('')
+  const { saya, daftar } = useSesi()
+  const namaSaya = daftar.find(a => a.id === saya)?.nama.split(' ')[0]
   const [error] = useState<string | null>(null)
   const [lastDataTime, setLastDataTime] = useState<number>(0)
 
@@ -349,7 +351,7 @@ export function DashboardContent() {
         </section>
 
         {/* Members Section */}
-        <TeamCard onMasuk={setNamaSaya} />
+        <TeamCard />
       </main>
     </div>
   )
